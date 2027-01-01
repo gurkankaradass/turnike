@@ -1,5 +1,5 @@
 const { sql, poolPromise } = require('../config/db');
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 
 const registerUser = async (req, res) => {
     const { name, surname, email, phone, password } = req.body;
