@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const { sql, poolPromise } = require('../config/db');
 const bcrypt = require('bcryptjs');
 
@@ -77,7 +78,6 @@ const loginUser = async (req, res) => {
                 surname: user.surname,
                 email: user.email,
                 phone: user.phone,
-                password: user.password,
                 balance: user.balance
             }
         });
@@ -104,8 +104,16 @@ const loginAdmin = async (req, res) => {
 
         const admin = result.recordset[0];  // Kullanıcıyı al
 
-        // Şifreyi kontrol et
-        if (password !== admin.password) {
+        // Şifreyi kontrol et (bcrypt hash öncelikli; eski düz metin kayıtlar için sabit zamanlı karşılaştırma)
+        let isMatch = false;
+        if (typeof admin.password === 'string' && /^\$2[aby]\$/.test(admin.password)) {
+            isMatch = await bcrypt.compare(password, admin.password);
+        } else if (typeof password === 'string' && typeof admin.password === 'string') {
+            const a = Buffer.from(password, 'utf8');
+            const b = Buffer.from(admin.password, 'utf8');
+            isMatch = a.length === b.length && crypto.timingSafeEqual(a, b);
+        }
+        if (!isMatch) {
             return res.status(400).json({ message: "Şifre Hatalı." });
         }
 
@@ -114,7 +122,6 @@ const loginAdmin = async (req, res) => {
             admin: {
                 id: admin.id,
                 username: admin.username,
-                password: admin.password,
             }
         });
 
