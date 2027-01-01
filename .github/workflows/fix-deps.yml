@@ -1,0 +1,49 @@
+name: Regenerate lockfiles and verify security fixes
+
+on:
+  push:
+    branches:
+      - fix/security-dependencies
+
+permissions:
+  contents: write
+
+jobs:
+  fix-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/security-dependencies
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Update backend dependencies and lockfile
+        working-directory: backend
+        run: |
+          npm install --no-audit --no-fund
+          npm audit fix || true
+          echo "=== BACKEND AUDIT (ALL) ==="
+          npm audit || true
+          node --check server.js
+          node --check controllers/usersControllers.js
+
+      - name: Update frontend dependencies, lockfile, and verify build
+        working-directory: frontend
+        run: |
+          npm install --no-audit --no-fund
+          npm audit fix || true
+          echo "=== FRONTEND AUDIT (ALL) ==="
+          npm audit || true
+          npm run build
+
+      - name: Commit updated lockfiles and remove temporary workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/fix-deps.yml
+          git add backend/package.json backend/package-lock.json frontend/package.json frontend/package-lock.json
+          git commit -m "chore(deps): regenerate lockfiles and apply npm audit fixes"
+          git push origin fix/security-dependencies
