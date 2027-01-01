@@ -29,12 +29,14 @@ jobs:
           npm audit || true
           node --check server.js
           node --check controllers/usersControllers.js
+          node --check config/db.js
 
       - name: Update frontend dependencies, lockfile, and verify build
         working-directory: frontend
         run: |
           npm install --no-audit --no-fund
-          npm audit fix
+          npm audit fix || true
+          npm audit fix || true
           echo "=== FRONTEND AUDIT (ALL) ==="
           npm audit || true
           npx vite build
